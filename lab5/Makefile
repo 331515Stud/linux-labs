@@ -1,6 +1,8 @@
 CC     = gcc
 CFLAGS = -Wall -Wextra -O0 -g
 
+all: signals
+
 signals: signals.c
 	$(CC) $(CFLAGS) -o $@ $<
 
@@ -11,4 +13,4 @@ run: signals
 clean:
 	rm -f signals
 
-.PHONY: run clean
+.PHONY: all run clean

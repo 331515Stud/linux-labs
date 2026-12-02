@@ -1,0 +1,1 @@
+Semaphores: producer -> ring buffer -> consumer.
