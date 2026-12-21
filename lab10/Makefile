@@ -8,7 +8,6 @@ writer: writer.c rw_common.h
 reader: reader.c rw_common.h
 	$(CC) $(CFLAGS) -o $@ $<
 
-# Удалить семафор, оставшийся после прерванного запуска
 clean-ipc:
 	-ipcrm -S 0x4C3A0003
 
