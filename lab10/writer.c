@@ -10,6 +10,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <libgen.h>
+#include <fcntl.h>
 #include "rw_common.h"
 
 int main(int argc, char *argv[])
@@ -26,6 +27,12 @@ int main(int argc, char *argv[])
     int semid = rw_sem_get();
     if (semid == -1) { perror("semget"); return 1; }
 
+    /* Файл открываем ОДИН раз до цикла. O_APPEND: каждая запись write()
+       ядро само ставит в конец файла, даже если другие Писатели дописали
+       в него, пока этот файл был открыт. */
+    int fd = open(RW_FILE, O_WRONLY | O_CREAT | O_APPEND, 0644);
+    if (fd == -1) { perror(RW_FILE); return 1; }
+
     for (int k = 1; k <= n; k++) {
         /* 1. Объявляем, что Писатель хочет писать: WW += 1.
               С этого момента новые Читатели не начнут чтение (приоритет). */
@@ -39,9 +46,10 @@ int main(int argc, char *argv[])
         semop(semid, enter, 2);
 
         /* ---- критическая секция: пишем в файл ---- */
-        FILE *f = fopen(RW_FILE, "a");
-        fprintf(f, "%s [PID %d]: %s (%d/%d)\n", name, getpid(), argv[1], k, n);
-        fclose(f);
+        char line[256];
+        int len = snprintf(line, sizeof line, "%s [PID %d]: %s (%d/%d)\n",
+                           name, getpid(), argv[1], k, n);
+        write(fd, line, len);        /* системный вызов, без буфера stdio */
         printf("%s [PID %d] записал: %s (%d/%d)\n", name, getpid(), argv[1], k, n);
         usleep(300000);              /* запись «долгая», чтобы было видно ожидание */
         /* ---- конец критической секции ---- */
@@ -52,6 +60,7 @@ int main(int argc, char *argv[])
 
         usleep((useconds_t)period * 1000);
     }
+    close(fd);                       /* закрываем тоже один раз, после цикла */
     printf("%s [PID %d] закончил: %d записей.\n", name, getpid(), n);
     return 0;
 }
