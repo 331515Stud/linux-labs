@@ -5,21 +5,14 @@
 int main(int argc, char *argv[])
 {
     setvbuf(stdout, NULL, _IOLBF, 0);
-    int delay = (argc > 1) ? atoi(argv[1]) : 0;
     const char *name = basename(argv[0]);
 
     int semid = rw_sem_get();
     if (semid == -1) { perror("semget"); return 1; }
 
-    usleep((useconds_t)delay * 1000);
-
     printf("%s [PID %d] хочет читать...\n", name, getpid());
-    struct sembuf enter[2] = { { WW, 0, IPC_NOWAIT }, { AR, +1, SEM_UNDO } };
-    if (semop(semid, enter, 2) == -1) {
-        printf("%s [PID %d] ждёт, пока Писатели допишут...\n", name, getpid());
-        enter[0].sem_flg = 0;
-        semop(semid, enter, 2);
-    }
+    struct sembuf enter[2] = { { WW, 0, 0 }, { AR, +1, SEM_UNDO } };
+    semop(semid, enter, 2);
 
     printf("%s [PID %d] читает файл (читателей сейчас: %d):\n",
            name, getpid(), semctl(semid, AR, GETVAL));

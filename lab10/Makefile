@@ -1,5 +1,5 @@
 CC     = gcc
-CFLAGS = -Wall -Wextra -O0 -g
+CFLAGS = -Wall -O0 -g
 
 all: writer reader
 

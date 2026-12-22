@@ -16,9 +16,7 @@
 #define WL 2
 
 union semun {
-    int              val;
-    struct semid_ds *buf;
-    unsigned short  *array;
+    int val;
 };
 
 static inline int rw_sem_get(void)
@@ -27,21 +25,10 @@ static inline int rw_sem_get(void)
     if (id != -1) {
         union semun a = { .val = 1 };
         semctl(id, WL, SETVAL, a);
-        struct sembuf op[2] = { { WL, -1, 0 }, { WL, +1, 0 } };
-        semop(id, op, 2);
         return id;
     }
     if (errno != EEXIST) return -1;
-    id = semget(RW_SEM_KEY, 3, 0600);
-    if (id == -1) return -1;
-    struct semid_ds ds;
-    union semun a = { .buf = &ds };
-    for (int i = 0; i < 100; i++) {
-        semctl(id, 0, IPC_STAT, a);
-        if (ds.sem_otime != 0) return id;
-        usleep(10000);
-    }
-    return id;
+    return semget(RW_SEM_KEY, 3, 0600);
 }
 
 #endif
